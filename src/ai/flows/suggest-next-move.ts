@@ -93,4 +93,3 @@ const suggestNextMoveFlow = ai.defineFlow(
 export async function suggestNextMove(input: SuggestNextMoveInput): Promise<SuggestNextMoveOutput> {
   return suggestNextMoveFlow(input);
 }
-
