@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, useReducer, useEffect, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useReducer, useEffect, useCallback, type ReactNode, useRef } from 'react';
 import type { GameState, GameMode, Player, Difficulty, GameHistory } from '@/lib/types';
 import { createInitialBoard, createInitialMacroWinners, checkWinner } from '@/lib/game-logic';
 import { suggestNextMove } from '@/ai/flows/suggest-next-move';
@@ -41,7 +41,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'START_GAME': {
       const { gameMode, playerSymbol, difficulty } = action.payload;
-      return {
+      const newState = {
         ...initialState,
         history: state.history,
         gameStarted: true,
@@ -50,6 +50,10 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         difficulty,
         aiSymbol: playerSymbol === 'X' ? 'O' : 'X',
       };
+      if (newState.gameMode === 'ai' && newState.currentPlayer === newState.aiSymbol) {
+        newState.isAiThinking = true;
+      }
+      return newState;
     }
     case 'MAKE_MOVE': {
       const { macroRow, macroCol, microRow, microCol } = action.payload;
@@ -90,6 +94,12 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         
         const newState = JSON.parse(JSON.stringify(state)) as GameState;
         newState.isAiThinking = false;
+
+        // Ensure AI is not making a move when it's not its turn or game is over
+        if (newState.currentPlayer !== newState.aiSymbol || newState.winner) {
+          return newState;
+        }
+
         newState.board[macroRow][macroCol][microRow][microCol] = state.currentPlayer;
   
         const microBoard = newState.board[macroRow][macroCol];
@@ -123,7 +133,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         return { ...state, isAiThinking: false };
     }
     case 'RESTART_GAME': {
-      return {
+      const newState = {
         ...initialState,
         history: state.history,
         gameStarted: true,
@@ -132,6 +142,10 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         aiSymbol: state.aiSymbol,
         difficulty: state.difficulty,
       };
+      if (newState.gameMode === 'ai' && newState.currentPlayer === newState.aiSymbol) {
+        newState.isAiThinking = true;
+      }
+      return newState;
     }
     case 'GO_TO_MENU': {
       return {
@@ -152,8 +166,12 @@ const GameContext = createContext<{
 export function GameProvider({ children }: { children: ReactNode }) {
   const [gameState, dispatch] = useReducer(gameReducer, initialState);
   const { toast } = useToast();
+  const isHandlingAiMove = useRef(false);
 
   const handleAiMove = useCallback(async (state: GameState) => {
+    if (isHandlingAiMove.current) return;
+    isHandlingAiMove.current = true;
+
     try {
       const boardStrings = state.board.map(macroRow =>
         macroRow.map(microRow =>
@@ -165,19 +183,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
       
       const { macroRow, macroCol, microRow, microCol } = move;
 
+      // Double check validity before dispatching
       if (
           macroRow >= 0 && macroRow < 3 &&
           macroCol >= 0 && macroCol < 3 &&
           microRow >= 0 && microRow < 3 &&
           microCol >= 0 && microCol < 3 &&
           state.board[macroRow][macroCol][microRow][microCol] === null &&
-          (!state.activeMacroBoard || (state.activeMacroBoard[0] === macroRow && state.activeMacroBoard[1] === macroCol))
+          (!state.activeMacroBoard || (state.activeMacroBoard[0] === macroRow && state.activeMacroBoard[1] === macroCol)) &&
+          !state.macroBoardWinners[macroRow][macroCol]
       ) {
           dispatch({ type: 'AI_MOVE', payload: move });
       } else {
-        console.error("AI suggested an invalid move.", move);
+        console.error("AI suggested an invalid move. Finding a fallback.", move);
+        // Fallback to the first available valid move
         let foundValidMove = false;
-        if (state.activeMacroBoard) {
+        if (state.activeMacroBoard && !state.macroBoardWinners[state.activeMacroBoard[0]][state.activeMacroBoard[1]]) {
             const [activeMacroRow, activeMacroCol] = state.activeMacroBoard;
             for (let r = 0; r < 3; r++) {
                 for (let c = 0; c < 3; c++) {
@@ -211,22 +232,27 @@ export function GameProvider({ children }: { children: ReactNode }) {
             }
         }
         if (!foundValidMove) {
+            console.error("No valid move found for AI.");
             dispatch({ type: 'AI_STOP_THINKING' });
         }
       }
     } catch (error) {
       console.error("Error getting AI move:", error);
-      toast({ title: "AI Error", description: "The AI failed to make a move. Please try again.", variant: 'destructive' });
+      toast({ title: "AI Error", description: "The AI failed to make a move. Forcing a stop.", variant: 'destructive' });
       dispatch({ type: 'AI_STOP_THINKING' });
+    } finally {
+      isHandlingAiMove.current = false;
     }
   }, [toast]);
 
 
   useEffect(() => {
     if (gameState.isAiThinking) {
-      handleAiMove(gameState);
+      // Adding a small delay to allow UI to update before blocking with AI call
+      const timer = setTimeout(() => handleAiMove(gameState), 100);
+      return () => clearTimeout(timer);
     }
-  }, [gameState.isAiThinking, handleAiMove, gameState]);
+  }, [gameState.isAiThinking, gameState, handleAiMove]);
 
   return (
     <GameContext.Provider value={{ gameState, dispatch }}>
