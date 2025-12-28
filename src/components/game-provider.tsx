@@ -143,7 +143,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'MAKE_MOVE', payload: { macroRow: -1, macroCol: -1, microRow: -1, microCol: -1 } }); // To stop thinking
       }
     }
-  }, [gameState, toast]);
+  }, [
+    gameState.gameMode,
+    gameState.currentPlayer,
+    gameState.aiSymbol,
+    gameState.winner,
+    gameState.isAiThinking,
+    gameState.board,
+    gameState.activeMacroBoard,
+    toast,
+    dispatch,
+  ]);
 
 
   useEffect(() => {
