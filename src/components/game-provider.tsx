@@ -9,6 +9,8 @@ type GameAction =
   | { type: 'START_GAME'; payload: { gameMode: GameMode; playerSymbol: Player; difficulty: Difficulty } }
   | { type: 'MAKE_MOVE'; payload: { macroRow: number; macroCol: number; microRow: number; microCol: number } }
   | { type: 'AI_START_THINKING' }
+  | { type: 'AI_MOVE'; payload: { macroRow: number; macroCol: number; microRow: number; microCol: number } }
+  | { type: 'AI_STOP_THINKING' }
   | { type: 'RESTART_GAME' }
   | { type: 'GO_TO_MENU' };
 
@@ -70,18 +72,55 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         if (macroWinner === 'draw') newHistory.draw++;
         newState.history = newHistory;
         if(typeof window !== 'undefined') localStorage.setItem(HISTORY_KEY, JSON.stringify(newHistory));
-      } else {
-        newState.currentPlayer = state.currentPlayer === 'X' ? 'O' : 'X';
+        return newState;
       }
 
+      newState.currentPlayer = state.currentPlayer === 'X' ? 'O' : 'X';
       const nextActiveMacroBoardIsWon = !!newState.macroBoardWinners[microRow][microCol];
       newState.activeMacroBoard = nextActiveMacroBoardIsWon ? null : [microRow, microCol];
-      newState.isAiThinking = false;
+      
+      if (newState.gameMode === 'ai' && newState.currentPlayer === newState.aiSymbol) {
+        newState.isAiThinking = true;
+      }
 
       return newState;
     }
+    case 'AI_MOVE': {
+        const { macroRow, macroCol, microRow, microCol } = action.payload;
+        
+        const newState = JSON.parse(JSON.stringify(state)) as GameState;
+        newState.isAiThinking = false;
+        newState.board[macroRow][macroCol][microRow][microCol] = state.currentPlayer;
+  
+        const microBoard = newState.board[macroRow][macroCol];
+        const microWinner = checkWinner(microBoard);
+        if (microWinner) {
+          newState.macroBoardWinners[macroRow][macroCol] = microWinner;
+        }
+  
+        const macroWinner = checkWinner(newState.macroBoardWinners);
+        if (macroWinner) {
+          newState.winner = macroWinner;
+          const newHistory = { ...state.history };
+          if (macroWinner === 'X') newHistory.x++;
+          if (macroWinner === 'O') newHistory.o++;
+          if (macroWinner === 'draw') newHistory.draw++;
+          newState.history = newHistory;
+          if(typeof window !== 'undefined') localStorage.setItem(HISTORY_KEY, JSON.stringify(newHistory));
+        } else {
+          newState.currentPlayer = state.currentPlayer === 'X' ? 'O' : 'X';
+        }
+  
+        const nextActiveMacroBoardIsWon = !!newState.macroBoardWinners[microRow][microCol];
+        newState.activeMacroBoard = nextActiveMacroBoardIsWon ? null : [microRow, microCol];
+        
+        return newState;
+    }
     case 'AI_START_THINKING': {
       return { ...state, isAiThinking: true };
+    }
+    case 'AI_STOP_THINKING': {
+        return { ...state, isAiThinking: false };
     }
     case 'RESTART_GAME': {
       return {
@@ -114,51 +153,80 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [gameState, dispatch] = useReducer(gameReducer, initialState);
   const { toast } = useToast();
 
-  const handleAiMove = useCallback(async () => {
-    if (gameState.gameMode === 'ai' && gameState.currentPlayer === gameState.aiSymbol && !gameState.winner && !gameState.isAiThinking) {
-      dispatch({ type: 'AI_START_THINKING' });
-      try {
-        const boardStrings = gameState.board.map(macroRow =>
-          macroRow.map(microRow =>
-            microRow.map(row => row.map(cell => cell || ''))
-          )
-        );
-        
-        const move = await suggestNextMove({ board: boardStrings, player: gameState.aiSymbol });
-        
-        const { macroRow, macroCol, microRow, microCol } = move;
+  const handleAiMove = useCallback(async (state: GameState) => {
+    try {
+      const boardStrings = state.board.map(macroRow =>
+        macroRow.map(microRow =>
+          microRow.map(row => row.map(cell => cell || ''))
+        )
+      );
+      
+      const move = await suggestNextMove({ board: boardStrings, player: state.aiSymbol });
+      
+      const { macroRow, macroCol, microRow, microCol } = move;
 
-        if (
-            gameState.board[macroRow][macroCol][microRow][microCol] === null &&
-            (!gameState.activeMacroBoard || (gameState.activeMacroBoard[0] === macroRow && gameState.activeMacroBoard[1] === macroCol))
-        ) {
-            dispatch({ type: 'MAKE_MOVE', payload: move });
-        } else {
-            console.error("AI suggested an invalid move, trying again.", move);
-            handleAiMove(); // Retry if move is invalid
+      if (
+          macroRow >= 0 && macroRow < 3 &&
+          macroCol >= 0 && macroCol < 3 &&
+          microRow >= 0 && microRow < 3 &&
+          microCol >= 0 && microCol < 3 &&
+          state.board[macroRow][macroCol][microRow][microCol] === null &&
+          (!state.activeMacroBoard || (state.activeMacroBoard[0] === macroRow && state.activeMacroBoard[1] === macroCol))
+      ) {
+          dispatch({ type: 'AI_MOVE', payload: move });
+      } else {
+        console.error("AI suggested an invalid move.", move);
+        let foundValidMove = false;
+        if (state.activeMacroBoard) {
+            const [activeMacroRow, activeMacroCol] = state.activeMacroBoard;
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    if (state.board[activeMacroRow][activeMacroCol][r][c] === null) {
+                        dispatch({ type: 'AI_MOVE', payload: { macroRow: activeMacroRow, macroCol: activeMacroCol, microRow: r, microCol: c }});
+                        foundValidMove = true;
+                        break;
+                    }
+                }
+                if (foundValidMove) break;
+            }
         }
-      } catch (error) {
-        console.error("Error getting AI move:", error);
-        toast({ title: "AI Error", description: "The AI failed to make a move. Please try again.", variant: 'destructive' });
-        dispatch({ type: 'MAKE_MOVE', payload: { macroRow: -1, macroCol: -1, microRow: -1, microCol: -1 } }); // To stop thinking
+        if (!foundValidMove) {
+             for (let macroR = 0; macroR < 3; macroR++) {
+                for (let macroC = 0; macroC < 3; macroC++) {
+                    if (!state.macroBoardWinners[macroR][macroC]) {
+                        for (let microR = 0; microR < 3; microR++) {
+                            for (let microC = 0; microC < 3; microC++) {
+                                if (state.board[macroR][macroC][microR][microC] === null) {
+                                    dispatch({ type: 'AI_MOVE', payload: { macroRow: macroR, macroCol: macroC, microRow: microR, microCol: microC }});
+                                    foundValidMove = true;
+                                    break;
+                                }
+                            }
+                            if (foundValidMove) break;
+                        }
+                    }
+                    if (foundValidMove) break;
+                }
+                if (foundValidMove) break;
+            }
+        }
+        if (!foundValidMove) {
+            dispatch({ type: 'AI_STOP_THINKING' });
+        }
       }
+    } catch (error) {
+      console.error("Error getting AI move:", error);
+      toast({ title: "AI Error", description: "The AI failed to make a move. Please try again.", variant: 'destructive' });
+      dispatch({ type: 'AI_STOP_THINKING' });
     }
-  }, [
-    gameState.gameMode,
-    gameState.currentPlayer,
-    gameState.aiSymbol,
-    gameState.winner,
-    gameState.isAiThinking,
-    gameState.board,
-    gameState.activeMacroBoard,
-    toast,
-    dispatch,
-  ]);
+  }, [toast]);
 
 
   useEffect(() => {
-    handleAiMove();
-  }, [gameState.currentPlayer, gameState.gameStarted, handleAiMove]);
+    if (gameState.isAiThinking) {
+      handleAiMove(gameState);
+    }
+  }, [gameState.isAiThinking, handleAiMove, gameState]);
 
   return (
     <GameContext.Provider value={{ gameState, dispatch }}>
