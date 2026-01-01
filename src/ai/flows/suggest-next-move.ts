@@ -21,6 +21,7 @@ const difficultyPrompts = {
 
 const suggestNextMovePrompt = ai.definePrompt({
   name: 'suggestNextMovePrompt',
+  model: googleAI('gemini-pro'),
   input: { schema: SuggestNextMoveInputSchema.extend({ boardString: z.string(), instruction: z.string() }) },
   output: { schema: SuggestNextMoveOutputSchema },
 
