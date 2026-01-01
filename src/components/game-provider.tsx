@@ -1,8 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react';
 import type { GameState, GameMode, Player, Difficulty, GameHistory } from '@/lib/types';
-import { createInitialBoard, createInitialMacroWinners, checkWinner } from '@/lib/game-logic';
-import { suggestNextMove } from '@/ai/flows/suggest-next-move';
+import { createInitialBoard, createInitialMacroWinners, checkWinner, getComputerMove } from '@/lib/game-logic';
 import { useToast } from '@/hooks/use-toast';
 
 type GameAction =
@@ -129,25 +128,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (gameState.isCpuTurn && !gameState.winner) {
-      const performCpuMove = async () => {
+      const performCpuMove = () => {
         try {
-          const move = await suggestNextMove({
-            board: gameState.board,
-            playerSymbol: gameState.cpuSymbol,
-            activeMacroBoard: gameState.activeMacroBoard,
-            difficulty: gameState.difficulty,
-          });
+          const move = getComputerMove(gameState);
 
           if (move) {
             dispatch({ type: 'MAKE_MOVE', payload: move });
           } else {
-            throw new Error("AI failed to provide a valid move.");
+            // This should ideally not happen if there are valid moves.
+            throw new Error("Computer failed to find a valid move.");
           }
         } catch (error) {
-          console.error("Error during AI move:", error);
+          console.error("Error during Computer move:", error);
           toast({
             variant: "destructive",
-            title: "AI Error",
+            title: "Computer Error",
             description: "The computer failed to make a move. You can try again or restart the game.",
           });
           dispatch({ type: 'SET_CPU_TURN', payload: false });
@@ -157,7 +152,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const timeoutId = setTimeout(performCpuMove, 1000);
       return () => clearTimeout(timeoutId);
     }
-  }, [gameState.isCpuTurn, gameState.winner, gameState.board, gameState.cpuSymbol, gameState.activeMacroBoard, gameState.difficulty, toast]);
+  }, [gameState, toast]);
 
 
   return (
