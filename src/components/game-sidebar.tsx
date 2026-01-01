@@ -3,23 +3,16 @@
 import { useGame } from './game-provider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
-import { Loader2, RotateCcw, Home, BrainCircuit } from 'lucide-react';
+import { RotateCcw, Home } from 'lucide-react';
 import RulesDialog from './rules-dialog';
 import { IconO, IconX } from './icons';
 import { cn } from '@/lib/utils';
-import { explainMove } from '@/ai/flows/explain-move';
-import { useToast } from '@/hooks/use-toast';
 
 function CurrentTurn() {
   const { gameState } = useGame();
-  const { currentPlayer, isAiThinking, winner } = gameState;
+  const { currentPlayer, winner } = gameState;
 
   if (winner) return <div className="text-lg font-bold text-center">Game Over</div>;
-  if (isAiThinking) return (
-    <div className="flex items-center justify-center gap-2 text-lg font-bold text-center">
-      <Loader2 className="animate-spin w-6 h-6" /> AI is thinking...
-    </div>
-  );
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -56,36 +49,6 @@ function GameHistory() {
   );
 }
 
-function AiActions() {
-    const { gameState } = useGame();
-    const { toast } = useToast();
-    const { gameMode, board, difficulty } = gameState;
-
-    if (gameMode !== 'ai') return null;
-
-    const handleExplainMove = async () => {
-        toast({ title: 'AI thinking...', description: 'Getting explanation for the last move.' });
-        try {
-            const result = await explainMove({
-                boardState: JSON.stringify(board),
-                move: "last move", // simplified for this context
-                difficulty: difficulty,
-            });
-            toast({ title: 'AI Explanation', description: result.explanation, duration: 10000 });
-        } catch (e) {
-            console.error(e);
-            toast({ title: 'Error', description: 'Could not get explanation.', variant: 'destructive'});
-        }
-    };
-
-    return (
-        <Button variant="secondary" onClick={handleExplainMove} className="w-full">
-            <BrainCircuit className="mr-2 h-4 w-4" />
-            Explain AI's Last Move
-        </Button>
-    )
-}
-
 export default function GameSidebar() {
   const { dispatch } = useGame();
 
@@ -110,7 +73,6 @@ export default function GameSidebar() {
             <RotateCcw className="mr-2 h-4 w-4" />
             Restart Game
           </Button>
-          <AiActions />
           <RulesDialog>
             <Button variant="outline" className="w-full">
               How to Play
