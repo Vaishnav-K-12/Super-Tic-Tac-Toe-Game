@@ -3,9 +3,11 @@
  * @fileOverview An AI flow to suggest the next move in a game of Super Tic-Tac-Toe.
  */
 
-import { ai } from '@/ai/genkit';
+import { getGenkit } from '@/ai/genkit';
 import type { Difficulty, Player } from '@/lib/types';
 import { z } from 'zod';
+
+const ai = getGenkit();
 
 const SuggestNextMoveInputSchema = z.object({
   board: z.array(z.array(z.array(z.array(z.string())))).describe('The current state of the 9x9 board.'),
