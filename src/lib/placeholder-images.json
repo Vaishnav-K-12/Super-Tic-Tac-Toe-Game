@@ -3,8 +3,8 @@
     {
       "id": "rules-illustration",
       "description": "An illustration explaining the rules of Super Tic-Tac-Toe",
-      "imageUrl": "https://images.unsplash.com/photo-1482053450283-3e0b78b09a70?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxhYnN0cmFjdCUyMGdlb21ldHJpY3xlbnwwfHx8fDE3NjY4NDY1OTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "abstract geometric"
+      "imageUrl": "https://images.unsplash.com/photo-1599249303258-96fe62a135a8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHx0aWMlMjB0YWMlMjB0b2V8ZW58MHx8fHwxNzE3ODI2MTEyfDA&ixlib=rb-4.0.3&q=80&w=1080",
+      "imageHint": "tic-tac-toe grid"
     }
   ]
 }
