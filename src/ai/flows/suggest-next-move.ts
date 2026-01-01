@@ -4,6 +4,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 import {
   type SuggestNextMoveInput,
   type SuggestNextMoveOutput,
@@ -20,6 +21,7 @@ const difficultyPrompts = {
 
 const suggestNextMovePrompt = ai.definePrompt({
   name: 'suggestNextMovePrompt',
+  model: googleAI('gemini-pro'),
   input: { schema: SuggestNextMoveInputSchema.extend({ boardString: z.string(), instruction: z.string() }) },
   output: { schema: SuggestNextMoveOutputSchema },
 
