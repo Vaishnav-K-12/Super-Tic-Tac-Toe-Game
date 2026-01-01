@@ -12,6 +12,7 @@ const SuggestNextMoveInputSchema = z.object({
   player: z.enum(['X', 'O']).describe('The player whose turn it is.'),
   activeMacroBoard: z.union([z.array(z.number()), z.null()]).describe('The coordinates of the macro board the player must play in. Null if they can play anywhere.'),
   difficulty: z.enum(['easy', 'medium', 'hard']).describe('The difficulty level of the AI.'),
+  instruction: z.string().describe('The instruction for the AI based on difficulty.'),
 });
 
 const SuggestNextMoveOutputSchema = z.object({
@@ -24,8 +25,9 @@ const SuggestNextMoveOutputSchema = z.object({
 export type SuggestNextMoveInput = z.infer<typeof SuggestNextMoveInputSchema>;
 export type SuggestNextMoveOutput = z.infer<typeof SuggestNextMoveOutputSchema>;
 
-export async function suggestNextMove(input: SuggestNextMoveInput): Promise<SuggestNextMoveOutput> {
-  return suggestNextMoveFlow(input);
+export async function suggestNextMove(input: Omit<SuggestNextMoveInput, 'instruction'>): Promise<SuggestNextMoveOutput> {
+  const instruction = difficultyPrompts[input.difficulty];
+  return suggestNextMoveFlow({ ...input, instruction });
 }
 
 const difficultyPrompts = {
@@ -34,17 +36,10 @@ const difficultyPrompts = {
     hard: `You are a Super Tic-Tac-Toe grandmaster. Analyze the board deeply. Your goal is to make the optimal strategic move to win the game, considering both the micro and macro boards. You must be aggressive and clever.`,
 }
 
-const SuggestNextMovePromptInputSchema = SuggestNextMoveInputSchema.extend({
-  instruction: z.string(),
-});
-
 const suggestNextMovePrompt = ai.definePrompt({
     name: 'suggestNextMovePrompt',
-    input: { schema: SuggestNextMovePromptInputSchema },
+    input: { schema: SuggestNextMoveInputSchema },
     output: { schema: SuggestNextMoveOutputSchema },
-    config: {
-      model: 'gemini-1.5-flash',
-    },
     prompt: `
 You are playing Super Tic-Tac-Toe. It's your turn to move as player '{{player}}'.
 This is a game on a 3x3 grid of smaller 3x3 tic-tac-toe boards.
@@ -67,10 +62,10 @@ An empty cell is represented by an empty string.
 
 This is the current board state:
 \`\`\`json
-{{{json stringify=board}}}
+{{{JSON.stringify board}}}
 \`\`\`
 
-{{{instruction}}}
+{{instruction}}
 
 Your task is to return the coordinates for your next move. You must choose a valid move.
 A move is valid if:
@@ -82,7 +77,7 @@ Analyze the board and provide the best possible move based on your difficulty le
 Return your move as a JSON object with 'macroRow', 'macroCol', 'microRow', and 'microCol'.
 Do not return a move in a micro board that is already won or full.
 Do not return a move in a cell that is already occupied.
-    `,
+`,
 });
 
 const suggestNextMoveFlow = ai.defineFlow(
@@ -91,9 +86,8 @@ const suggestNextMoveFlow = ai.defineFlow(
     inputSchema: SuggestNextMoveInputSchema,
     outputSchema: SuggestNextMoveOutputSchema,
   },
-  async input => {
-    const instruction = difficultyPrompts[input.difficulty];
-    const {output} = await suggestNextMovePrompt({...input, instruction});
+  async (input) => {
+    const { output } = await suggestNextMovePrompt(input);
     return output!;
   }
 );

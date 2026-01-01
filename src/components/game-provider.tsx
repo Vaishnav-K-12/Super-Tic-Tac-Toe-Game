@@ -199,7 +199,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'AI_STOP_THINKING' });
       }
     }
-  }, [gameState.gameMode, gameState.currentPlayer, gameState.aiSymbol, gameState.winner, gameState.isAiThinking, gameState.board, gameState.activeMacroBoard, gameState.difficulty, gameState.macroBoardWinners, toast]);
+  }, [gameState, toast]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
