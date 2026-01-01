@@ -5,6 +5,7 @@
 
 import { ai } from '@/ai/genkit';
 import type { Difficulty, Player } from '@/lib/types';
+import { googleAI } from '@genkit-ai/google-genai';
 import { z } from 'zod';
 
 const SuggestNextMoveInputSchema = z.object({
@@ -43,6 +44,7 @@ const suggestNextMovePrompt = ai.definePrompt({
     name: 'suggestNextMovePrompt',
     input: { schema: PromptInputSchema },
     output: { schema: SuggestNextMoveOutputSchema },
+    model: googleAI.model('gemini-1.5-flash'),
     prompt: `
 You are playing Super Tic-Tac-Toe. It's your turn to move as player '{{player}}'.
 This is a game on a 3x3 grid of smaller 3x3 tic-tac-toe boards.
