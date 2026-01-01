@@ -5,10 +5,4 @@ export const ai = genkit({
   plugins: [
     googleAI(),
   ],
-  models: [
-    {
-      name: 'gemini',
-      model: googleAI.model('gemini-1.5-flash-latest'),
-    }
-  ]
 });
