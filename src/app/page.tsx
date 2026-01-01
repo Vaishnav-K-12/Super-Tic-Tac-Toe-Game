@@ -1,5 +1,5 @@
 'use client';
-import { GameProvider, useGame } from '@/components/game-provider';
+import { useGame } from '@/components/game-provider';
 import PlayerSetup from '@/components/player-setup';
 import GameBoard from '@/components/game-board';
 import GameSidebar from '@/components/game-sidebar';
@@ -65,9 +65,5 @@ function App() {
 }
 
 export default function Home() {
-  return (
-    <GameProvider>
-      <App />
-    </GameProvider>
-  );
+  return <App />;
 }

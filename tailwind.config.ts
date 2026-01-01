@@ -20,6 +20,7 @@ export default {
         body: ['"Space Grotesk"', 'sans-serif'],
         headline: ['"Space Grotesk"', 'sans-serif'],
         code: ['monospace'],
+        scary: ['Creepster', 'cursive'],
       },
       colors: {
         background: 'hsl(var(--background))',

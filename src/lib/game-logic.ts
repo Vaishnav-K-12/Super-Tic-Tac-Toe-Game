@@ -121,30 +121,41 @@ export function getComputerMove(state: GameState): Move | null {
 
     const opponentSymbol = cpuSymbol === 'X' ? 'O' : 'X';
 
-    // --- Hard Difficulty ---
-    if (difficulty === 'hard') {
+    // --- Ultimate & Hard Difficulty ---
+    if (difficulty === 'hard' || difficulty === 'ultimate') {
         // 1. Find a move that wins a micro-board for the CPU
         for (const move of validMoves) {
             const { macroRow, macroCol } = move;
             const microBoard = board[macroRow][macroCol];
             const winningMove = findCriticalMove(microBoard, cpuSymbol);
             if (winningMove && winningMove.row === move.microRow && winningMove.col === move.microCol) {
+                // In ultimate mode, take the win
                 return move;
             }
         }
         // 2. Find a move to block the opponent's micro-board win
+        const blockingMoves = [];
         for (const move of validMoves) {
             const { macroRow, macroCol } = move;
             const microBoard = board[macroRow][macroCol];
             const blockingMove = findCriticalMove(microBoard, opponentSymbol);
             if (blockingMove && blockingMove.row === move.microRow && blockingMove.col === move.microCol) {
-                return move;
+                blockingMoves.push(move);
             }
+        }
+        if (blockingMoves.length > 0) {
+            // In ultimate mode, evaluate which blocking move is best
+            if (difficulty === 'ultimate') {
+                // A simple "ultimate" strategy: which blocking move sends the opponent to the best board?
+                // For now, we'll just pick a random blocking move, but this could be expanded.
+                return blockingMoves[Math.floor(Math.random() * blockingMoves.length)];
+            }
+            return blockingMoves[0]; // Hard mode just takes the first one found
         }
     }
 
     // --- Medium Difficulty ---
-    if (difficulty === 'medium' || difficulty === 'hard') { // Hard also uses this as fallback
+    if (difficulty === 'medium') {
         const mediumMoves: Move[] = [];
         // Prioritize blocking moves
         for (const move of validMoves) {

@@ -1,4 +1,5 @@
 
+
 export type Player = 'X' | 'O';
 export type CellValue = Player | null;
 export type MicroBoard = CellValue[][];
@@ -6,7 +7,7 @@ export type MacroBoard = MicroBoard[][];
 export type MacroWinner = CellValue | 'draw' | null;
 export type MacroBoardWinners = MacroWinner[][];
 export type GameMode = '1v1' | 'pvc' | null;
-export type Difficulty = 'easy' | 'medium' | 'hard';
+export type Difficulty = 'easy' | 'medium' | 'hard' | 'ultimate';
 
 export interface GameState {
   board: MacroBoard;
@@ -24,7 +25,14 @@ export interface GameState {
 }
 
 export interface GameHistory {
-  x: number;
-  o: number;
-  draw: number;
+  vsPlayer: {
+    x: number;
+    o: number;
+    draw: number;
+  },
+  vsComputer: {
+    player: number;
+    cpu: number;
+    draw: number;
+  }
 }

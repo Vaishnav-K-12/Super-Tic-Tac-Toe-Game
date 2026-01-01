@@ -8,11 +8,11 @@ import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import type { Player, GameMode, Difficulty } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import RulesDialog from './rules-dialog';
-import { Swords, Bot } from 'lucide-react';
+import { Swords, Bot, Skull } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 export default function PlayerSetup() {
-  const { dispatch } = useGame();
+  const { dispatch, gameState } = useGame();
   const [playerSymbol, setPlayerSymbol] = useState<Player>('X');
   const [gameMode, setGameMode] = useState<GameMode>('1v1');
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
@@ -20,6 +20,8 @@ export default function PlayerSetup() {
   const handleStartGame = () => {
     dispatch({ type: 'START_GAME', payload: { gameMode, playerSymbol, difficulty } });
   };
+  
+  const isUltimateUnlocked = gameState.history.vsComputer.player >= 100;
 
   return (
     <Card className="max-w-lg mx-auto w-full shadow-2xl border-2 border-primary/20 bg-card/80 backdrop-blur-sm">
@@ -56,6 +58,14 @@ export default function PlayerSetup() {
                 <SelectItem value="easy">Easy</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
                 <SelectItem value="hard">Hard</SelectItem>
+                {isUltimateUnlocked && (
+                    <SelectItem value="ultimate" className="text-destructive font-bold">
+                        <div className="flex items-center gap-2">
+                            <Skull className="w-4 h-4" />
+                            Ultimate
+                        </div>
+                    </SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>

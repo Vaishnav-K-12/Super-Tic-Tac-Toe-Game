@@ -76,6 +76,28 @@ body {
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
+
+  .theme-scary {
+    --background: 0 0% 5%; /* Pitch black */
+    --foreground: 0 0% 95%; /* Off-white */
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 5%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 0 100% 50%; /* Bright, blood red */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 30 100% 50%; /* Menacing orange */
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 100% 25%; /* Dark red */
+    --input: 0 0% 15%;
+    --ring: 0 100% 50%;
+  }
 }
 
 @layer base {

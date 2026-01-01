@@ -11,12 +11,24 @@ type GameAction =
   | { type: 'GO_TO_MENU' }
   | { type: 'SET_CPU_TURN'; payload: boolean };
 
-const HISTORY_KEY = 'super-ttt-history';
+const HISTORY_KEY = 'super-ttt-history-v2';
 
 const getInitialHistory = (): GameHistory => {
-    if (typeof window === 'undefined') return { x: 0, o: 0, draw: 0 };
+    if (typeof window === 'undefined') return { vsPlayer: { x: 0, o: 0, draw: 0 }, vsComputer: { player: 0, cpu: 0, draw: 0 } };
     const saved = localStorage.getItem(HISTORY_KEY);
-    return saved ? JSON.parse(saved) : { x: 0, o: 0, draw: 0 };
+    const defaultHistory = { vsPlayer: { x: 0, o: 0, draw: 0 }, vsComputer: { player: 0, cpu: 0, draw: 0 } };
+    if (saved) {
+        try {
+            const parsed = JSON.parse(saved);
+            // Basic validation
+            if(parsed.vsPlayer && parsed.vsComputer) {
+                return parsed;
+            }
+        } catch {
+            return defaultHistory;
+        }
+    }
+    return defaultHistory;
 };
 
 const initialState: GameState = {
@@ -68,9 +80,17 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       if (macroWinner) {
         newState.winner = macroWinner;
         const newHistory = { ...state.history };
-        if (macroWinner === 'X') newHistory.x++;
-        if (macroWinner === 'O') newHistory.o++;
-        if (macroWinner === 'draw') newHistory.draw++;
+
+        if (state.gameMode === '1v1') {
+          if (macroWinner === 'X') newHistory.vsPlayer.x++;
+          if (macroWinner === 'O') newHistory.vsPlayer.o++;
+          if (macroWinner === 'draw') newHistory.vsPlayer.draw++;
+        } else if (state.gameMode === 'pvc') {
+          if (macroWinner === state.playerSymbol) newHistory.vsComputer.player++;
+          else if (macroWinner === state.cpuSymbol) newHistory.vsComputer.cpu++;
+          else if (macroWinner === 'draw') newHistory.vsComputer.draw++;
+        }
+        
         newState.history = newHistory;
         if(typeof window !== 'undefined') localStorage.setItem(HISTORY_KEY, JSON.stringify(newHistory));
         newState.isCpuTurn = false;
@@ -149,7 +169,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
       };
 
-      const timeoutId = setTimeout(performCpuMove, 1000);
+      const delay = gameState.difficulty === 'ultimate' ? 500 : 1000;
+      const timeoutId = setTimeout(performCpuMove, delay);
       return () => clearTimeout(timeoutId);
     }
   }, [gameState, toast]);
