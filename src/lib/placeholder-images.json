@@ -2,8 +2,8 @@
   "placeholderImages": [
     {
       "id": "rules-illustration",
-      "description": "An illustration explaining the rules of Super Tic-Tac-Toe",
-      "imageUrl": "https://images.unsplash.com/photo-1599249303258-96fe62a135a8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHx0aWMlMjB0YWMlMjB0b2V8ZW58MHx8fHwxNzE3ODI2MTEyfDA&ixlib=rb-4.0.3&q=80&w=1080",
+      "description": "An illustration explaining the rules of Super Tic-Tac-Toe with a grid in the background.",
+      "imageUrl": "https://images.unsplash.com/photo-1615799998603-7c6270a45235?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx0aWMtdGFjLXRvZXxlbnwwfHx8fDE3MTc4MzAyNTV8MA&ixlib=rb-4.0.3&q=80&w=1080",
       "imageHint": "tic-tac-toe grid"
     }
   ]
