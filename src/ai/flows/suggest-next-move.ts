@@ -12,8 +12,12 @@ const SuggestNextMoveInputSchema = z.object({
   player: z.enum(['X', 'O']).describe('The player whose turn it is.'),
   activeMacroBoard: z.union([z.array(z.number()), z.null()]).describe('The coordinates of the macro board the player must play in. Null if they can play anywhere.'),
   difficulty: z.enum(['easy', 'medium', 'hard']).describe('The difficulty level of the AI.'),
-  instruction: z.string().describe('The instruction for the AI based on difficulty.'),
 });
+
+const PromptInputSchema = SuggestNextMoveInputSchema.extend({
+    instruction: z.string().describe('The instruction for the AI based on difficulty.'),
+    boardString: z.string().describe('The JSON string representation of the board state.'),
+})
 
 const SuggestNextMoveOutputSchema = z.object({
   macroRow: z.number().min(0).max(2),
@@ -25,9 +29,8 @@ const SuggestNextMoveOutputSchema = z.object({
 export type SuggestNextMoveInput = z.infer<typeof SuggestNextMoveInputSchema>;
 export type SuggestNextMoveOutput = z.infer<typeof SuggestNextMoveOutputSchema>;
 
-export async function suggestNextMove(input: Omit<SuggestNextMoveInput, 'instruction'>): Promise<SuggestNextMoveOutput> {
-  const instruction = difficultyPrompts[input.difficulty];
-  return suggestNextMoveFlow({ ...input, instruction });
+export async function suggestNextMove(input: SuggestNextMoveInput): Promise<SuggestNextMoveOutput> {
+  return suggestNextMoveFlow(input);
 }
 
 const difficultyPrompts = {
@@ -38,7 +41,7 @@ const difficultyPrompts = {
 
 const suggestNextMovePrompt = ai.definePrompt({
     name: 'suggestNextMovePrompt',
-    input: { schema: SuggestNextMoveInputSchema },
+    input: { schema: PromptInputSchema },
     output: { schema: SuggestNextMoveOutputSchema },
     prompt: `
 You are playing Super Tic-Tac-Toe. It's your turn to move as player '{{player}}'.
@@ -62,7 +65,7 @@ An empty cell is represented by an empty string.
 
 This is the current board state:
 \`\`\`json
-{{{JSON.stringify board}}}
+{{{boardString}}}
 \`\`\`
 
 {{instruction}}
@@ -87,7 +90,9 @@ const suggestNextMoveFlow = ai.defineFlow(
     outputSchema: SuggestNextMoveOutputSchema,
   },
   async (input) => {
-    const { output } = await suggestNextMovePrompt(input);
+    const instruction = difficultyPrompts[input.difficulty];
+    const boardString = JSON.stringify(input.board);
+    const { output } = await suggestNextMovePrompt({ ...input, instruction, boardString });
     return output!;
   }
 );
