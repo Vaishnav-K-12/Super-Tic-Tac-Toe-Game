@@ -8,6 +8,7 @@ import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import type { Player } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import RulesDialog from './rules-dialog';
+import { Swords } from 'lucide-react';
 
 export default function PlayerSetup() {
   const { dispatch } = useGame();
@@ -27,7 +28,8 @@ export default function PlayerSetup() {
         
         <div className="space-y-4">
             <Label className="text-lg font-medium text-center block">Game Mode</Label>
-            <div className="p-4 border-2 border-primary bg-accent rounded-md text-center">
+            <div className="p-4 border-2 border-primary bg-accent rounded-md text-center flex items-center justify-center gap-2">
+                <Swords className="w-5 h-5" />
                 <span className="font-bold">1 vs 1 Local</span>
             </div>
         </div>
