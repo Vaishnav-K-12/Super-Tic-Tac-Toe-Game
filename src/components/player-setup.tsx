@@ -5,17 +5,20 @@ import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import type { Player } from '@/lib/types';
+import type { Player, GameMode, Difficulty } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import RulesDialog from './rules-dialog';
-import { Swords } from 'lucide-react';
+import { Swords, Bot } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 export default function PlayerSetup() {
   const { dispatch } = useGame();
   const [playerSymbol, setPlayerSymbol] = useState<Player>('X');
+  const [gameMode, setGameMode] = useState<GameMode>('1v1');
+  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
 
   const handleStartGame = () => {
-    dispatch({ type: 'START_GAME', payload: { gameMode: '1v1', playerSymbol } });
+    dispatch({ type: 'START_GAME', payload: { gameMode, playerSymbol, difficulty } });
   };
 
   return (
@@ -27,12 +30,36 @@ export default function PlayerSetup() {
       <CardContent className="space-y-6">
         
         <div className="space-y-4">
-            <Label className="text-lg font-medium text-center block">Game Mode</Label>
-            <div className="p-4 border-2 border-primary bg-accent rounded-md text-center flex items-center justify-center gap-2">
-                <Swords className="w-5 h-5" />
-                <span className="font-bold">1 vs 1 Local</span>
-            </div>
+          <Label className="text-lg font-medium text-center block">Game Mode</Label>
+          <RadioGroup value={gameMode ?? '1v1'} onValueChange={(value) => setGameMode(value as GameMode)} className="grid grid-cols-2 gap-4">
+            <Label htmlFor="mode-1v1" className={cn("flex flex-col items-center justify-center rounded-md border-2 p-4 cursor-pointer hover:bg-accent/50 transition-colors gap-2", gameMode === '1v1' && 'border-primary bg-accent')}>
+              <Swords className="w-8 h-8" />
+              <span className="font-bold">1 vs 1 Local</span>
+              <RadioGroupItem value="1v1" id="mode-1v1" className="sr-only" />
+            </Label>
+            <Label htmlFor="mode-pvc" className={cn("flex flex-col items-center justify-center rounded-md border-2 p-4 cursor-pointer hover:bg-accent/50 transition-colors gap-2", gameMode === 'pvc' && 'border-primary bg-accent')}>
+              <Bot className="w-8 h-8" />
+              <span className="font-bold">vs Computer</span>
+              <RadioGroupItem value="pvc" id="mode-pvc" className="sr-only" />
+            </Label>
+          </RadioGroup>
         </div>
+        
+        {gameMode === 'pvc' && (
+          <div className="space-y-4">
+            <Label className="text-lg font-medium text-center block">Difficulty</Label>
+            <Select value={difficulty} onValueChange={(value) => setDifficulty(value as Difficulty)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select difficulty" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="easy">Easy</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="hard">Hard</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div className="space-y-4">
           <Label className="text-lg font-medium text-center block">Choose Your Symbol (Player 1)</Label>

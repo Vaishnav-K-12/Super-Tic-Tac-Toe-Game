@@ -3,28 +3,36 @@
 import { useGame } from './game-provider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
-import { RotateCcw, Home } from 'lucide-react';
+import { RotateCcw, Home, Bot } from 'lucide-react';
 import RulesDialog from './rules-dialog';
 import { IconO, IconX } from './icons';
 import { cn } from '@/lib/utils';
 
 function CurrentTurn() {
   const { gameState } = useGame();
-  const { currentPlayer, winner } = gameState;
+  const { currentPlayer, winner, gameMode, playerSymbol, cpuSymbol, isCpuTurn } = gameState;
 
   if (winner) return <div className="text-lg font-bold text-center">Game Over</div>;
 
   const getPlayerLabel = () => {
+    if (gameMode === 'pvc') {
+      if (currentPlayer === playerSymbol) return "Your Turn";
+      if (currentPlayer === cpuSymbol) return "Computer's Turn";
+    }
     return `Player ${currentPlayer}'s Turn`;
   }
 
   return (
     <div className="flex flex-col items-center gap-2">
         <span className="text-sm text-muted-foreground">Current Turn</span>
-        <div className={cn("flex items-center gap-2 text-2xl font-bold", currentPlayer === 'X' ? 'text-primary' : 'text-accent')}>
-            {currentPlayer === 'X' ? 
+        <div className={cn(
+            "flex items-center gap-2 text-2xl font-bold", 
+            currentPlayer === 'X' ? 'text-primary' : 'text-accent',
+            isCpuTurn && 'animate-pulse'
+        )}>
+            {isCpuTurn ? <Bot className="w-8 h-8" /> : (currentPlayer === 'X' ? 
                 <div className="w-8 h-8"><IconX /></div> : 
-                <div className="w-8 h-8"><IconO /></div>}
+                <div className="w-8 h-8"><IconO /></div>)}
             <span>{getPlayerLabel()}</span>
         </div>
     </div>
@@ -33,17 +41,25 @@ function CurrentTurn() {
 
 function GameHistory() {
   const { gameState } = useGame();
-  const { history } = gameState;
+  const { history, gameMode, playerSymbol, cpuSymbol } = gameState;
+
+  const getPlayerLabel = (player: 'x' | 'o') => {
+    if (gameMode === 'pvc') {
+      if (player === playerSymbol.toLowerCase()) return 'You';
+      if (player === cpuSymbol.toLowerCase()) return 'CPU';
+    }
+    return `${player.toUpperCase()} Wins`;
+  }
 
   return (
     <div className="grid grid-cols-3 gap-2 text-center">
       <div>
         <p className="font-bold text-2xl text-primary">{history.x}</p>
-        <p className="text-xs text-muted-foreground">X Wins</p>
+        <p className="text-xs text-muted-foreground">{getPlayerLabel('x')}</p>
       </div>
       <div>
         <p className="font-bold text-2xl text-accent">{history.o}</p>
-        <p className="text-xs text-muted-foreground">O Wins</p>
+        <p className="text-xs text-muted-foreground">{getPlayerLabel('o')}</p>
       </div>
       <div>
         <p className="font-bold text-2xl">{history.draw}</p>

@@ -2,6 +2,7 @@
 import type { CellValue } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { IconO, IconX } from './icons';
+import { useGame } from './game-provider';
 
 interface CellProps {
   value: CellValue;
@@ -10,14 +11,18 @@ interface CellProps {
 }
 
 export default function Cell({ value, onClick, isClickable }: CellProps) {
+  const { gameState } = useGame();
+  const { isCpuTurn } = gameState;
+  const canClick = isClickable && !isCpuTurn;
+  
   return (
     <button
       onClick={onClick}
-      disabled={!isClickable}
+      disabled={!canClick}
       className={cn(
         'aspect-square flex items-center justify-center bg-background/50 rounded-sm transition-colors duration-200',
-        isClickable && 'cursor-pointer hover:bg-accent/20',
-        !isClickable && 'cursor-not-allowed'
+        canClick && 'cursor-pointer hover:bg-accent/20',
+        !canClick && 'cursor-not-allowed'
       )}
       aria-label={`Cell ${value ? `with ${value}` : 'empty'}`}
     >
