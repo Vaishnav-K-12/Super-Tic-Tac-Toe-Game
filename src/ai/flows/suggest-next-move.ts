@@ -34,9 +34,13 @@ const difficultyPrompts = {
     hard: `You are a Super Tic-Tac-Toe grandmaster. Analyze the board deeply. Your goal is to make the optimal strategic move to win the game, considering both the micro and macro boards. You must be aggressive and clever.`,
 }
 
+const SuggestNextMovePromptInputSchema = SuggestNextMoveInputSchema.extend({
+  instruction: z.string(),
+});
+
 const suggestNextMovePrompt = ai.definePrompt({
     name: 'suggestNextMovePrompt',
-    input: { schema: SuggestNextMoveInputSchema },
+    input: { schema: SuggestNextMovePromptInputSchema },
     output: { schema: SuggestNextMoveOutputSchema },
     config: {
       model: 'gemini-1.5-flash',
@@ -66,7 +70,7 @@ This is the current board state:
 {{{json stringify=board}}}
 \`\`\`
 
-{{difficultyPrompts[difficulty]}}
+{{{instruction}}}
 
 Your task is to return the coordinates for your next move. You must choose a valid move.
 A move is valid if:
@@ -79,9 +83,6 @@ Return your move as a JSON object with 'macroRow', 'macroCol', 'microRow', and '
 Do not return a move in a micro board that is already won or full.
 Do not return a move in a cell that is already occupied.
     `,
-    custom: {
-        difficultyPrompts
-    }
 });
 
 const suggestNextMoveFlow = ai.defineFlow(
@@ -91,7 +92,8 @@ const suggestNextMoveFlow = ai.defineFlow(
     outputSchema: SuggestNextMoveOutputSchema,
   },
   async input => {
-    const {output} = await suggestNextMovePrompt(input);
+    const instruction = difficultyPrompts[input.difficulty];
+    const {output} = await suggestNextMovePrompt({...input, instruction});
     return output!;
   }
 );
