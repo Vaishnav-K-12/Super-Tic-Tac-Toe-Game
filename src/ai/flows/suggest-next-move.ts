@@ -4,25 +4,13 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit/zod';
-import type { MacroBoard, Player, Difficulty } from '@/lib/types';
-
-export const SuggestNextMoveInputSchema = z.object({
-  board: z.any().describe('A 9x9 nested array representing the game board.'),
-  playerSymbol: z.enum(['X', 'O']).describe('The symbol the AI should play as.'),
-  activeMacroBoard: z.array(z.number()).nullable().describe('The coordinates [row, col] of the mandatory macro board to play in. If null, any macro board is allowed.'),
-  difficulty: z.enum(['easy', 'medium', 'hard']).describe('The difficulty level for the AI.'),
-});
-
-export const SuggestNextMoveOutputSchema = z.object({
-    macroRow: z.number().int().min(0).max(2),
-    macroCol: z.number().int().min(0).max(2),
-    microRow: z.number().int().min(0).max(2),
-    microCol: z.number().int().min(0).max(2),
-}).describe('The suggested move coordinates.');
-
-export type SuggestNextMoveInput = z.infer<typeof SuggestNextMoveInputSchema>;
-export type SuggestNextMoveOutput = z.infer<typeof SuggestNextMoveOutputSchema>;
+import {
+  type SuggestNextMoveInput,
+  type SuggestNextMoveOutput,
+  SuggestNextMoveInputSchema,
+  SuggestNextMoveOutputSchema,
+} from '@/lib/types';
+import { z } from 'zod';
 
 const difficultyPrompts = {
     easy: "You are a beginner player. You should play randomly but must still follow the game rules. Don't think too hard.",
@@ -34,6 +22,7 @@ const suggestNextMovePrompt = ai.definePrompt({
   name: 'suggestNextMovePrompt',
   input: { schema: SuggestNextMoveInputSchema.extend({ boardString: z.string(), instruction: z.string() }) },
   output: { schema: SuggestNextMoveOutputSchema },
+  model: 'gemini-1.5-flash',
 
   prompt: `You are an AI playing Super Tic-Tac-Toe.
 
