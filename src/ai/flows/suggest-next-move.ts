@@ -22,7 +22,6 @@ const suggestNextMovePrompt = ai.definePrompt({
   name: 'suggestNextMovePrompt',
   input: { schema: SuggestNextMoveInputSchema.extend({ boardString: z.string(), instruction: z.string() }) },
   output: { schema: SuggestNextMoveOutputSchema },
-  model: 'gemini-pro',
 
   prompt: `You are an AI playing Super Tic-Tac-Toe.
 
