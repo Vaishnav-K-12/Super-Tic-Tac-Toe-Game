@@ -3,16 +3,35 @@
 import { useGame } from './game-provider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
-import { RotateCcw, Home } from 'lucide-react';
+import { RotateCcw, Home, Bot } from 'lucide-react';
 import RulesDialog from './rules-dialog';
 import { IconO, IconX } from './icons';
 import { cn } from '@/lib/utils';
 
 function CurrentTurn() {
   const { gameState } = useGame();
-  const { currentPlayer, winner } = gameState;
+  const { currentPlayer, winner, isAiThinking, gameMode, playerSymbol } = gameState;
 
   if (winner) return <div className="text-lg font-bold text-center">Game Over</div>;
+
+  if (isAiThinking) {
+    return (
+        <div className="flex flex-col items-center gap-2">
+            <span className="text-sm text-muted-foreground">Current Turn</span>
+            <div className="flex items-center gap-2 text-2xl font-bold text-accent">
+                <Bot className="w-8 h-8 animate-spin" />
+                <span>AI is thinking...</span>
+            </div>
+        </div>
+    )
+  }
+
+  const getPlayerLabel = () => {
+    if (gameMode === 'ai') {
+        return currentPlayer === playerSymbol ? "Your Turn" : "AI's Turn";
+    }
+    return `Player ${currentPlayer}'s Turn`;
+  }
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -21,7 +40,7 @@ function CurrentTurn() {
             {currentPlayer === 'X' ? 
                 <div className="w-8 h-8"><IconX /></div> : 
                 <div className="w-8 h-8"><IconO /></div>}
-            <span>Player {currentPlayer}'s Turn</span>
+            <span>{getPlayerLabel()}</span>
         </div>
     </div>
   )

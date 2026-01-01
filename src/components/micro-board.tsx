@@ -12,15 +12,16 @@ interface MicroBoardProps {
 
 export default function MicroBoard({ macroRow, macroCol }: MicroBoardProps) {
   const { gameState, dispatch } = useGame();
-  const { board, macroBoardWinners, activeMacroBoard, winner } = gameState;
+  const { board, macroBoardWinners, activeMacroBoard, winner, currentPlayer, playerSymbol, gameMode, isAiThinking } = gameState;
 
   const microBoard = board[macroRow][macroCol];
   const microWinner = macroBoardWinners[macroRow][macroCol];
   
   const isActive = activeMacroBoard ? activeMacroBoard[0] === macroRow && activeMacroBoard[1] === macroCol : true;
+  const isPlayerTurn = gameMode === 'ai' ? currentPlayer === playerSymbol : true;
 
   const handleCellClick = (microRow: number, microCol: number) => {
-    if (winner || microWinner || board[macroRow][macroCol][microRow][microCol] || !isActive) {
+    if (winner || microWinner || board[macroRow][macroCol][microRow][microCol] || !isActive || !isPlayerTurn || isAiThinking) {
       return;
     }
     dispatch({ type: 'MAKE_MOVE', payload: { macroRow, macroCol, microRow, microCol } });
@@ -30,7 +31,7 @@ export default function MicroBoard({ macroRow, macroCol }: MicroBoardProps) {
     <div
       className={cn(
         'relative aspect-square bg-card/80 rounded-md shadow-inner transition-all duration-300',
-        isActive && !winner && 'bg-card shadow-lg shadow-accent/50 ring-2 ring-accent',
+        isActive && !winner && isPlayerTurn && !isAiThinking && 'bg-card shadow-lg shadow-accent/50 ring-2 ring-accent',
         !isActive && !winner && 'opacity-60',
         microWinner && 'bg-primary/10'
       )}
@@ -48,7 +49,7 @@ export default function MicroBoard({ macroRow, macroCol }: MicroBoardProps) {
                 key={`${microRowIndex}-${microColIndex}`}
                 value={cell}
                 onClick={() => handleCellClick(microRowIndex, microColIndex)}
-                isClickable={isActive && !winner && !cell}
+                isClickable={isActive && !winner && !cell && isPlayerTurn && !isAiThinking}
               />
             ))
           )}

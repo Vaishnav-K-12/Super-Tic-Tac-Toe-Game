@@ -4,7 +4,7 @@ export type MicroBoard = CellValue[][];
 export type MacroBoard = MicroBoard[][];
 export type MacroWinner = CellValue | 'draw' | null;
 export type MacroBoardWinners = MacroWinner[][];
-export type GameMode = '1v1' | null;
+export type GameMode = '1v1' | 'ai' | null;
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export interface GameState {
@@ -15,8 +15,11 @@ export interface GameState {
   winner: Player | 'draw' | null;
   gameMode: GameMode;
   playerSymbol: Player;
+  aiSymbol: Player;
+  difficulty: Difficulty;
   history: GameHistory;
   gameStarted: boolean;
+  isAiThinking: boolean;
 }
 
 export interface GameHistory {

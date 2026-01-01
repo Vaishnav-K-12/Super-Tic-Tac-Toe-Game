@@ -3,7 +3,7 @@ import { GameProvider, useGame } from '@/components/game-provider';
 import PlayerSetup from '@/components/player-setup';
 import GameBoard from '@/components/game-board';
 import GameSidebar from '@/components/game-sidebar';
-import { Swords } from 'lucide-react';
+import { Swords, Bot } from 'lucide-react';
 
 function GameScreen() {
   const { gameState } = useGame();
@@ -32,8 +32,17 @@ function App() {
           </h1>
           {isGameStarted && (
             <div className="flex items-center justify-center gap-2 mt-2 text-muted-foreground font-medium">
-              <Swords className="w-5 h-5 text-accent" />
-              <span>1v1 Local Match</span>
+              {gameState.gameMode === '1v1' ? (
+                <>
+                  <Swords className="w-5 h-5 text-accent" />
+                  <span>1v1 Local Match</span>
+                </>
+              ) : (
+                <>
+                  <Bot className="w-5 h-5 text-accent" />
+                  <span>Player vs. AI ({gameState.difficulty})</span>
+                </>
+              )}
             </div>
           )}
         </header>
